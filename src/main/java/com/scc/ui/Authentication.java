@@ -64,7 +64,7 @@ public class Authentication {
 
     private void routeToMenu(User user) {
         switch (user.roles().toUpperCase()) {
-            case "ADMIN" -> new AdminMenu(userDao, bookDao, borrowDao, scanner).displayMenu();
+            case "ADMIN" -> new AdminMenu(userDao, bookDao,borrowDao, scanner,user).displayMenu();
             case "LIBRARIAN" -> new StaffMenu(userDao, bookDao, borrowDao, scanner).displayMenu();
             case "FACULTY" -> new FacultyMenu(userDao, bookDao, borrowDao, scanner, user).displayMenu();
             case "STUDENT", "USER" -> new StudentMenu(userDao, bookDao, borrowDao, scanner, user).displayMenu();

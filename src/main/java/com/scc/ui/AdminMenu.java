@@ -11,12 +11,15 @@ public class AdminMenu {
     private final BookDao bookDao;
     private final BorrowDao borrowDao;
     private final Scanner scanner;
+    private final User currentAdmin;
 
-    public AdminMenu(UserDao userDao, BookDao bookDao, BorrowDao borrowDao, Scanner scanner) {
+    public AdminMenu(UserDao userDao, BookDao bookDao, BorrowDao borrowDao,
+                     Scanner scanner, User currentAdmin) {
         this.userDao = userDao;
         this.bookDao = bookDao;
         this.borrowDao = borrowDao;
         this.scanner = scanner;
+        this.currentAdmin = currentAdmin;   // FIXED: was self-assigned (null)
     }
 
     public void displayMenu() {
@@ -27,9 +30,9 @@ public class AdminMenu {
             System.out.println("3. Delete a book");
             System.out.println("4. View all borrow records");
             System.out.println("5. View all users");
-            System.out.println("6. Approve user status");
+            System.out.println("6. Update user role and status");
             System.out.println("7. Logout");
-            int choice = readInt("Choose: ");
+            int choice = readIntInput("Choose: ");
 
             switch (choice) {
                 case 1 -> showBooks();
@@ -37,10 +40,8 @@ public class AdminMenu {
                 case 3 -> deleteBook();
                 case 4 -> showAllRecords();
                 case 5 -> showAllUsers();
-                case 6 -> approveUserStatus();
-                case 7 -> {
-                    return;
-                }
+                case 6 -> updateUserRoleAndStatus();
+                case 7 -> { return; }
                 default -> System.out.println("Invalid choice.");
             }
         }
@@ -65,7 +66,7 @@ public class AdminMenu {
         String author = scanner.nextLine().trim();
         System.out.print("ISBN: ");
         String isbn = scanner.nextLine().trim();
-        int copies = readInt("Number of copies: ");
+        int copies = readIntInput("Number of copies: ");
 
         if (title.isEmpty() || author.isEmpty() || copies < 0) {
             System.out.println("Invalid input.");
@@ -77,7 +78,7 @@ public class AdminMenu {
 
     private void deleteBook() {
         showBooks();
-        int id = readInt("Book ID to delete: ");
+        int id = readIntInput("Book ID to delete: ");
         System.out.println(bookDao.deleteBook(id)
                 ? "Book deleted." : "Could not delete (invalid ID or the book has borrow records).");
     }
@@ -102,32 +103,78 @@ public class AdminMenu {
             System.out.println("No users found.");
             return;
         }
+        System.out.println("\n+-----+----------------------+---------------+------------+");
+        System.out.printf("| %-3s | %-20s | %-13s | %-10s |%n", "ID", "Username", "Role", "Status");
+        System.out.println("+-----+----------------------+---------------+------------+");
         for (User u : users) {
-            System.out.println(u.id() + " | " + u.username() + " | Role: " + u.roles() + " | Status: " + u.status());
+            System.out.printf("| %-3d | %-20s | %-13s | %-10s |%n",
+                    u.id(), u.username(), u.roles(), u.status());
         }
+        System.out.println("+-----+----------------------+---------------+------------+");
     }
 
-    private void approveUserStatus() {
+    private void updateUserRoleAndStatus() {
         showAllUsers();
-        int userId = readInt("Enter User ID to approve: ");
+        int targetUserId = readIntInput("Enter User ID to update (0 to cancel): ");
+        if (targetUserId == 0) {
+            System.out.println("Update cancelled.");
+            return;
+        }
+        if (targetUserId == currentAdmin.id()) {
+            System.out.println("WARNING: Modifying the currently active admin account is restricted.");
+            return;
+        }
 
-        // Assuming UserDao has a method like updateStatus(int userId, String status)
-        // or approveUser(int userId)
-        boolean success = userDao.updateUserStatus(userId, "APPROVED!");
+        String newRole = readValidRole();
+        if (newRole == null) { System.out.println("Update cancelled."); return; }
 
-        if (success) {
-            System.out.println("User status successfully updated to APPROVED.");
-        } else {
-            System.out.println("Failed to update user status. Please check the User ID.");
+        String newStatus = readValidStatus();
+        if (newStatus == null) { System.out.println("Update cancelled."); return; }
+
+        boolean success = userDao.updateUserRoleAndStatus(targetUserId, newRole, newStatus);
+        System.out.println(success
+                ? "SUCCESS: User " + targetUserId + " updated to role " + newRole
+                + " and status " + newStatus + "."
+                : "Failed to update user. Please check the User ID.");
+    }
+
+    // ---------- Input validation wrappers ----------
+
+    private int readIntInput(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                return Integer.parseInt(input);
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input. Please enter a number (digits only).");
+            }
         }
     }
 
-    private int readInt(String prompt) {
-        System.out.print(prompt);
-        try {
-            return Integer.parseInt(scanner.nextLine().trim());
-        } catch (NumberFormatException e) {
-            return -1;
+    // Returns null if the admin enters 0 to cancel
+    // Returns null if the admin enters 0 to cancel
+    private String readValidRole() {
+        while (true) {
+            System.out.print("Enter new role (LIBRARY STAFF, BORROWER, TEACHER, ADMIN) or 0 to cancel: ");
+            String input = scanner.nextLine().trim().toUpperCase();
+            if (input.equals("0")) return null;
+            if (input.equals("LIBRARY STAFF") || input.equals("BORROWER")
+                    || input.equals("TEACHER") || input.equals("ADMIN")) {
+                return input;
+            }
+            System.out.println("Invalid role. Valid roles: LIBRARY STAFF, BORROWER, TEACHER, ADMIN.");
+        }
+    }
+
+    // Returns null if the admin enters 0 to cancel
+    private String readValidStatus() {
+        while (true) {
+            System.out.print("Enter new status (APPROVED, PENDING) or 0 to cancel: ");
+            String input = scanner.nextLine().trim().toUpperCase();
+            if (input.equals("0")) return null;
+            if (input.equals("APPROVED") || input.equals("PENDING")) return input;
+            System.out.println("Invalid status. Valid statuses: APPROVED, PENDING.");
         }
     }
 }

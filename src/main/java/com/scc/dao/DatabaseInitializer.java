@@ -32,9 +32,8 @@ public class DatabaseInitializer {
                     "FOREIGN KEY (user_id) REFERENCES users(user_id), " +
                     "FOREIGN KEY (book_id) REFERENCES books(id));";
 
-            // Default admin account (only created if it does not exist yet)
             String createAdmin = "INSERT OR IGNORE INTO users (username, password, role, status) " +
-                    "VALUES ('admin', 'admin123', 'ADMIN', 'ACTIVE');";
+                    "VALUES ('admin', 'admin123', 'ADMIN', 'APPROVED');";
 
             stmt.execute(createUsersTable);
             stmt.execute(createBooksTable);
