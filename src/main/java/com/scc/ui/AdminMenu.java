@@ -11,17 +11,19 @@ public class AdminMenu {
     private final BookDao bookDao;
     private final BorrowDao borrowDao;
     private final Scanner scanner;
-    private final User currentAdmin;
+    private User currentAdmin = null;
+
+    private ActivityLogDao logDao = null;
 
     public AdminMenu(UserDao userDao, BookDao bookDao, BorrowDao borrowDao,
-                     Scanner scanner, User currentAdmin) {
+                     ActivityLogDao logDao, Scanner scanner, User currentAdmin) {
         this.userDao = userDao;
         this.bookDao = bookDao;
         this.borrowDao = borrowDao;
+        this.logDao = logDao;
         this.scanner = scanner;
-        this.currentAdmin = currentAdmin;   // FIXED: was self-assigned (null)
+        this.currentAdmin = currentAdmin;
     }
-
     public void displayMenu() {
         while (true) {
             System.out.println("\n--- ADMIN MENU ---");
@@ -31,7 +33,8 @@ public class AdminMenu {
             System.out.println("4. View all borrow records");
             System.out.println("5. View all users");
             System.out.println("6. Update user role and status");
-            System.out.println("7. Logout");
+            System.out.println("7. View System Audit Logs");
+            System.out.println("8. Logout ");
             int choice = readIntInput("Choose: ");
 
             switch (choice) {
@@ -41,10 +44,50 @@ public class AdminMenu {
                 case 4 -> showAllRecords();
                 case 5 -> showAllUsers();
                 case 6 -> updateUserRoleAndStatus();
-                case 7 -> { return; }
+                case 7 -> auditLogMenu();
+                case 8 -> { return; }
                 default -> System.out.println("Invalid choice.");
             }
         }
+    }
+
+    private void auditLogMenu() {
+        while (true) {
+            System.out.println("\n--- SYSTEM AUDIT LOGS ---");
+            System.out.println("1. View All System Logs");
+            System.out.println("2. Filter Logs by User ID");
+            System.out.println("0. Back");
+            int choice = readIntInput("Choose: ");
+            switch (choice) {
+                case 1 -> printLogs(logDao.getAllLogs());
+                case 2 -> {
+                    int uid = readIntInput("Enter User ID: ");
+                    printLogs(logDao.getLogsByUserId(uid));
+                }
+                case 0 -> { return; }
+                default -> System.out.println("Invalid choice.");
+            }
+        }
+    }
+
+    private void printLogs(List<ActivityLog> logs) {
+        if (logs.isEmpty()) {
+            System.out.println("No log entries found.");
+            return;
+        }
+        String line = "-".repeat(5 + 8 + 18 + 35 + 20 + 12);
+        System.out.println(line);
+        System.out.printf("%-5s | %-8s | %-18s | %-35s | %-20s%n",
+                "ID", "User ID", "Action Type", "Description", "Timestamp");
+        System.out.println(line);
+        for (ActivityLog l : logs) {
+            String desc = l.description().length() > 35
+                    ? l.description().substring(0, 32) + "..."
+                    : l.description();
+            System.out.printf("%-5d | %-8d | %-18s | %-35s | %-20s%n",
+                    l.id(), l.userId(), l.actionType(), desc, l.timestamp());
+        }
+        System.out.println(line);
     }
 
     private void showBooks() {
@@ -72,14 +115,26 @@ public class AdminMenu {
             System.out.println("Invalid input.");
             return;
         }
-        System.out.println(bookDao.addBook(title, author, isbn, copies)
-                ? "Book added." : "Could not add the book.");
+        // ADD these lines
+        boolean added = bookDao.addBook(title, author, isbn, copies);
+        if (added) {
+            logDao.logAction(currentAdmin.id(), "BOOK_ADDED",
+                    "Admin [" + currentAdmin.id() + "] added book '" + title + "'");
+        }
+        System.out.println(added ? "Book added." : "Could not add the book.");
     }
 
     private void deleteBook() {
         showBooks();
         int id = readIntInput("Book ID to delete: ");
-        System.out.println(bookDao.deleteBook(id)
+
+        // DELETE the old System.out.println(bookDao.deleteBook(id) ...) lines, ADD these:
+        boolean deleted = bookDao.deleteBook(id);
+        if (deleted) {
+            logDao.logAction(currentAdmin.id(), "BOOK_DELETED",
+                    "Admin [" + currentAdmin.id() + "] deleted book ID " + id);
+        }
+        System.out.println(deleted
                 ? "Book deleted." : "Could not delete (invalid ID or the book has borrow records).");
     }
 
@@ -132,10 +187,19 @@ public class AdminMenu {
         if (newStatus == null) { System.out.println("Update cancelled."); return; }
 
         boolean success = userDao.updateUserRoleAndStatus(targetUserId, newRole, newStatus);
-        System.out.println(success
-                ? "SUCCESS: User " + targetUserId + " updated to role " + newRole
-                + " and status " + newStatus + "."
-                : "Failed to update user. Please check the User ID.");
+        if (success) {
+            logDao.logAction(currentAdmin.id(), "USER_UPDATED",
+                    "Admin [" + currentAdmin.id() + "] changed role of User " + targetUserId
+                            + " to " + newRole + ", status " + newStatus);
+            if (newStatus.equals("APPROVED")) {
+                logDao.logAction(currentAdmin.id(), "USER_APPROVED",
+                        "Admin [" + currentAdmin.id() + "] approved account for User ID " + targetUserId);
+            }
+            System.out.println("SUCCESS: User " + targetUserId + " updated to role " + newRole
+                    + " and status " + newStatus + ".");
+        } else {
+            System.out.println("Failed to update user. Please check the User ID.");
+        }
     }
 
     // ---------- Input validation wrappers ----------

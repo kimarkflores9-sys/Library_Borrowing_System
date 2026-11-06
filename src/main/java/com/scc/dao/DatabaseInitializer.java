@@ -9,6 +9,14 @@ public class DatabaseInitializer {
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement()) {
 
+            String createActivityLogsTable = "CREATE TABLE IF NOT EXISTS ActivityLogs (" +
+                    "log_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "user_id INTEGER NOT NULL, " +
+                    "action_type TEXT NOT NULL, " +
+                    "description TEXT NOT NULL, " +
+                    "timestamp TEXT DEFAULT CURRENT_TIMESTAMP, " +
+                    "FOREIGN KEY (user_id) REFERENCES users(user_id));";
+
             String createUsersTable = "CREATE TABLE IF NOT EXISTS users (" +
                     "user_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     "username TEXT UNIQUE NOT NULL, " +
@@ -38,6 +46,7 @@ public class DatabaseInitializer {
             stmt.execute(createUsersTable);
             stmt.execute(createBooksTable);
             stmt.execute(createBorrowTable);
+           stmt.execute(createActivityLogsTable);
             stmt.execute(createAdmin);
             System.out.println("Database initialized successfully with foreign keys enabled.");
         } catch (SQLException e) {

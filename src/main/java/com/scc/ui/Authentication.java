@@ -18,6 +18,7 @@ public class Authentication {
     private final BookDao bookDao;
     private final BorrowDao borrowDao;
     private final Scanner scanner;
+    private final ActivityLogDao logDao = new ActivityLogDao(); // ActivityLogDao instance
 
     public Authentication(UserDao userDao, BookDao bookDao, BorrowDao borrowDao, Scanner scanner) {
         this.userDao = userDao;
@@ -58,13 +59,22 @@ public class Authentication {
             return;
         }
 
+        // ---> ADD THIS: Log successful login <---
+        logDao.logAction(user.id(), "USER_LOGIN",
+                "User '" + user.username() + "' (ID: " + user.id() + ") logged in.");
+
         System.out.println("Welcome, " + user.username() + "! (" + user.roles() + ")");
         routeToMenu(user);
+
+        // ---> ADD THIS: Log logout after user exits their role menu <---
+        logDao.logAction(user.id(), "USER_LOGOUT",
+                "User '" + user.username() + "' (ID: " + user.id() + ") logged out.");
+        System.out.println("You have been logged out.");
     }
 
     private void routeToMenu(User user) {
         switch (user.roles().toUpperCase()) {
-            case "ADMIN" -> new AdminMenu(userDao, bookDao,borrowDao, scanner,user).displayMenu();
+            case "ADMIN" -> new AdminMenu(userDao, bookDao, borrowDao, logDao, scanner, user).displayMenu();
             case "LIBRARIAN" -> new StaffMenu(userDao, bookDao, borrowDao, scanner).displayMenu();
             case "FACULTY" -> new FacultyMenu(userDao, bookDao, borrowDao, scanner, user).displayMenu();
             case "STUDENT", "USER" -> new StudentMenu(userDao, bookDao, borrowDao, scanner, user).displayMenu();
