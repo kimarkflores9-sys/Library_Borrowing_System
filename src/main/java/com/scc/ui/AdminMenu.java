@@ -115,7 +115,6 @@ public class AdminMenu {
             System.out.println("Invalid input.");
             return;
         }
-        // ADD these lines
         boolean added = bookDao.addBook(title, author, isbn, copies);
         if (added) {
             logDao.logAction(currentAdmin.id(), "BOOK_ADDED",
@@ -128,7 +127,6 @@ public class AdminMenu {
         showBooks();
         int id = readIntInput("Book ID to delete: ");
 
-        // DELETE the old System.out.println(bookDao.deleteBook(id) ...) lines, ADD these:
         boolean deleted = bookDao.deleteBook(id);
         if (deleted) {
             logDao.logAction(currentAdmin.id(), "BOOK_DELETED",
@@ -217,17 +215,16 @@ public class AdminMenu {
     }
 
     // Returns null if the admin enters 0 to cancel
-    // Returns null if the admin enters 0 to cancel
     private String readValidRole() {
         while (true) {
-            System.out.print("Enter new role (LIBRARY STAFF, BORROWER, TEACHER, ADMIN) or 0 to cancel: ");
+            System.out.print("Enter new role (ADMIN, LIBRARIAN, FACULTY, STUDENT) or 0 to cancel: ");
             String input = scanner.nextLine().trim().toUpperCase();
             if (input.equals("0")) return null;
-            if (input.equals("LIBRARY STAFF") || input.equals("BORROWER")
-                    || input.equals("TEACHER") || input.equals("ADMIN")) {
+            if (input.equals("ADMIN") || input.equals("LIBRARIAN")
+                    || input.equals("FACULTY") || input.equals("STUDENT")) {
                 return input;
             }
-            System.out.println("Invalid role. Valid roles: LIBRARY STAFF, BORROWER, TEACHER, ADMIN.");
+            System.out.println("Invalid role. Valid roles: ADMIN, LIBRARIAN, FACULTY, STUDENT.");
         }
     }
 

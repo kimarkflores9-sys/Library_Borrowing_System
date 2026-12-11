@@ -75,7 +75,7 @@ public class Authentication {
     private void routeToMenu(User user) {
         switch (user.roles().toUpperCase()) {
             case "ADMIN" -> new AdminMenu(userDao, bookDao, borrowDao, logDao, scanner, user).displayMenu();
-            case "LIBRARIAN" -> new StaffMenu(userDao, bookDao, borrowDao, scanner).displayMenu();
+            case "LIBRARIAN" -> new StaffMenu(userDao, bookDao, borrowDao, scanner, user).displayMenu();
             case "FACULTY" -> new FacultyMenu(userDao, bookDao, borrowDao, scanner, user).displayMenu();
             case "STUDENT", "USER" -> new StudentMenu(userDao, bookDao, borrowDao, scanner, user).displayMenu();
             default -> System.out.println("Unknown role: " + user.roles());
