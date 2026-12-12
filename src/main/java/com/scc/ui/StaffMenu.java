@@ -1,13 +1,16 @@
 package com.scc.ui;
 
 import com.scc.dao.*;
+import com.scc.model.User;
 
 import java.util.Scanner;
 
 public class StaffMenu extends BaseMenu {
+    private final User user;
 
-    public StaffMenu(UserDao userDao, BookDao bookDao, BorrowDao borrowDao, Scanner scanner) {
+    public StaffMenu(UserDao userDao, BookDao bookDao, BorrowDao borrowDao, Scanner scanner, User user) {
         super(userDao, bookDao, borrowDao, scanner);
+        this.user = user;
     }
 
     @Override
@@ -51,22 +54,36 @@ public class StaffMenu extends BaseMenu {
             System.out.println("Invalid input.");
             return;
         }
-        System.out.println(bookDao.addBook(title, author, isbn, copies)
-                ? "Book added." : "Could not add the book.");
+        boolean added = bookDao.addBook(title, author, isbn, copies);
+        if (added) {
+            logDao.logAction(user.id(), "BOOK_ADDED",
+                    "Staff [" + user.id() + "] added book '" + title + "'");
+        }
+        System.out.println(added ? "Book added." : "Could not add the book.");
     }
 
     private void checkout() {
         showBooks();
         int userId = readInt("Borrower's user ID: ");
         int bookId = readInt("Book ID: ");
-        System.out.println(borrowDao.borrowBook(userId, bookId)
-                ? "Checked out." : "Cannot check out (invalid user or book, or no copies left).");
+        if (borrowDao.borrowBook(userId, bookId)) {
+            System.out.println("Checked out.");
+            logDao.logAction(user.id(), "BOOK_BORROWED",
+                    "Staff [" + user.id() + "] checked out book ID " + bookId + " for User " + userId + ".");
+        } else {
+            System.out.println("Cannot check out (invalid user or book, or no copies left).");
+        }
     }
 
     private void processReturn() {
         printRecords(borrowDao.getAllRecords());
         int recordId = readInt("Borrow record ID to return: ");
-        System.out.println(borrowDao.returnBook(recordId)
-                ? "Book returned." : "Cannot return (invalid record or already returned).");
+        if (borrowDao.returnBook(recordId)) {
+            System.out.println("Book returned.");
+            logDao.logAction(user.id(), "BOOK_RETURNED",
+                    "Staff [" + user.id() + "] processed return of borrow record " + recordId + ".");
+        } else {
+            System.out.println("Cannot return (invalid record or already returned).");
+        }
     }
 }

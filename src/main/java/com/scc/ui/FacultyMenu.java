@@ -1,8 +1,10 @@
 package com.scc.ui;
 
 import com.scc.dao.*;
+import com.scc.model.BorrowRecord;
 import com.scc.model.User;
 
+import java.util.List;
 import java.util.Scanner;
 
 public class FacultyMenu extends BaseMenu {
@@ -29,18 +31,8 @@ public class FacultyMenu extends BaseMenu {
             switch (choice) {
                 case 1 -> showBooks();
                 case 2 -> searchBooks();
-                case 3 -> {
-                    showBooks();
-                    int bookId = readInt("Book ID to borrow: ");
-                    System.out.println(borrowDao.borrowBook(user.id(), bookId)
-                            ? "Book borrowed." : "Cannot borrow (not found or no copies available).");
-                }
-                case 4 -> {
-                    printRecords(borrowDao.getActiveByUser(user.id()));
-                    int recordId = readInt("Borrow record ID to return: ");
-                    System.out.println(borrowDao.returnBook(recordId)
-                            ? "Book returned." : "Cannot return (invalid record).");
-                }
+                case 3 -> borrowBook();
+                case 4 -> returnBook();
                 case 5 -> printRecords(borrowDao.getActiveByUser(user.id()));
                 case 6 -> printRecords(borrowDao.getHistoryByUser(user.id()));
                 case 7 -> {
@@ -48,6 +40,45 @@ public class FacultyMenu extends BaseMenu {
                 }
                 default -> System.out.println("Invalid choice.");
             }
+        }
+    }
+
+    private void borrowBook() {
+        showBooks();
+        int bookId = readInt("Book ID to borrow: ");
+        if (bookId < 0) {
+            System.out.println("Invalid book ID.");
+            return;
+        }
+        if (borrowDao.borrowBook(user.id(), bookId)) {
+            System.out.println("Book borrowed.");
+            logDao.logAction(user.id(), "BOOK_BORROWED",
+                    "User '" + user.username() + "' borrowed book ID " + bookId + ".");
+        } else {
+            System.out.println("Cannot borrow (not found or no copies available).");
+        }
+    }
+
+    private void returnBook() {
+        List<BorrowRecord> active = borrowDao.getActiveByUser(user.id());
+        if (active.isEmpty()) {
+            System.out.println("You have no books to return.");
+            return;
+        }
+        printRecords(active);
+        int recordId = readInt("Borrow record ID to return: ");
+
+        boolean isMine = active.stream().anyMatch(r -> r.getId() == recordId);
+        if (!isMine) {
+            System.out.println("Cannot return (invalid record).");
+            return;
+        }
+        if (borrowDao.returnBook(recordId)) {
+            System.out.println("Book returned.");
+            logDao.logAction(user.id(), "BOOK_RETURNED",
+                    "User '" + user.username() + "' returned borrow record " + recordId + ".");
+        } else {
+            System.out.println("Cannot return (invalid record).");
         }
     }
 }

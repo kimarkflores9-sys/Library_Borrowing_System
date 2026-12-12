@@ -11,6 +11,7 @@ public abstract class BaseMenu {
     protected final BookDao bookDao;
     protected final BorrowDao borrowDao;
     protected final Scanner scanner;
+    protected final ActivityLogDao logDao = new ActivityLogDao();
 
     protected BaseMenu(UserDao userDao, BookDao bookDao, BorrowDao borrowDao, Scanner scanner) {
         this.userDao = userDao;

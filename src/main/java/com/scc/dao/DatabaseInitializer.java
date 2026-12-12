@@ -46,8 +46,10 @@ public class DatabaseInitializer {
             stmt.execute(createUsersTable);
             stmt.execute(createBooksTable);
             stmt.execute(createBorrowTable);
-           stmt.execute(createActivityLogsTable);
+            stmt.execute(createActivityLogsTable);
             stmt.execute(createAdmin);
+            // Older data used 'ACTIVE'; the system now uses 'APPROVED'
+            stmt.execute("UPDATE users SET status = 'APPROVED' WHERE status = 'ACTIVE';");
             System.out.println("Database initialized successfully with foreign keys enabled.");
         } catch (SQLException e) {
             System.err.println("Database initialization failed: " + e.getMessage());

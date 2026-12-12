@@ -9,7 +9,6 @@ import java.util.Scanner;
 
 public class StudentMenu extends BaseMenu {
     private final User user;
-    private final ActivityLogDao logDao = new ActivityLogDao();
 
     public StudentMenu(UserDao userDao, BookDao bookDao, BorrowDao borrowDao, Scanner scanner, User user) {
         super(userDao, bookDao, borrowDao, scanner);
