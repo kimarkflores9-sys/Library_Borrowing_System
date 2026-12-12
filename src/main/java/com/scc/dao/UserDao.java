@@ -7,32 +7,52 @@ import java.util.List;
 
 public class UserDao {
 
-    public boolean registerUser(User user) {
-        String sql = "INSERT INTO users (username, password, role, status) VALUES (?, ?, ?, ?)";
+    public boolean registerUser(String username, String password, String role) {
+        String sql = "INSERT INTO users(username, password, role, status) VALUES(?, ?, ?, 'PENDING')";
+
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, user.username());
-            ps.setString(2, user.password());
-            ps.setString(3, user.roles());
-            ps.setString(4, user.status());
-            return ps.executeUpdate() > 0;
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, username);
+            pstmt.setString(2, password);
+            pstmt.setString(3, role.toUpperCase());
+            pstmt.executeUpdate();
+            System.out.println("SUCCESSFUL REGISTRATION, waiting for approval.");
+            return true;
         } catch (SQLException e) {
-            System.err.println("Error registering user: " + e.getMessage());
+            System.err.println("FAILED: " + e.getMessage());
             return false;
         }
     }
 
     public User login(String username, String password) {
-        String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
+        String sql = "SELECT user_id, username, password, role, status FROM users WHERE username = ? AND password = ?";
+
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
-            ps.setString(2, password);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return mapUser(rs);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, username);
+            pstmt.setString(2, password);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    String status = rs.getString("status");
+                    if ("PENDING".equalsIgnoreCase(status)) {
+                        System.out.println("-> Account is pending. Waiting for approval.");
+                        return null;
+                    }
+                    return new User(
+                            rs.getInt("user_id"),
+                            rs.getString("username"),
+                            rs.getString("password"),
+                            rs.getString("role"),
+                            status
+                    );
+                } else {
+                    System.out.println(" > Invalid Username or Password");
+                }
             }
         } catch (SQLException e) {
-            System.err.println("Error logging in: " + e.getMessage());
+            System.err.println("Error During login: " + e.getMessage());
         }
         return null;
     }

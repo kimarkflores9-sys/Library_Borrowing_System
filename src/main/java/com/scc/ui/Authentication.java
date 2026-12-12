@@ -66,7 +66,6 @@ public class Authentication {
         System.out.println("Welcome, " + user.username() + "! (" + user.roles() + ")");
         routeToMenu(user);
 
-        // ---> ADD THIS: Log logout after user exits their role menu <---
         logDao.logAction(user.id(), "USER_LOGOUT",
                 "User '" + user.username() + "' (ID: " + user.id() + ") logged out.");
         System.out.println("You have been logged out.");
@@ -104,7 +103,7 @@ public class Authentication {
         }
 
         User newUser = new User(0, username, password, ROLES[roleChoice - 1], "PENDING");
-        if (userDao.registerUser(newUser)) {
+        if (userDao.registerUser(newUser.username(), newUser.password(), newUser.roles())) {
             System.out.println("Registered! Your account status is PENDING.");
         } else {
             System.out.println("Registration failed (username may already exist).");
